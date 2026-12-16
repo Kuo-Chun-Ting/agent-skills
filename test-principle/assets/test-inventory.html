@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Test Inventory</title>
+  <style>
+    :root {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: #1d1d1f;
+      background: #f5f5f7;
+      --muted: #62626a;
+      --line: #e6e6ea;
+      --accent: #005eb8;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0 auto; padding: 0 24px 48px; max-width: 960px; line-height: 1.55; }
+    header { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 26px 0 20px; background: #f5f5f7; }
+    h1 { margin: 0; font-size: 28px; letter-spacing: -.03em; line-height: 1.25; }
+    #total { color: var(--muted); font-size: 14px; margin: 4px 0 0; font-variant-numeric: tabular-nums; }
+    .search { position: relative; width: min(45%, 340px); }
+    .search svg { position: absolute; left: 13px; top: 12px; color: var(--muted); pointer-events: none; }
+    input { width: 100%; height: 42px; padding: 0 12px 0 40px; border: 1px solid #d3d3d9; border-radius: 12px; background: white; color: inherit; font: inherit; }
+    input::placeholder { color: #686871; font-size: 15px; }
+    input:focus-visible, summary:focus-visible { outline: 3px solid #1c79d9; outline-offset: -2px; }
+    summary { display: flex; align-items: center; gap: 10px; cursor: pointer; list-style: none; }
+    summary::-webkit-details-marker { display: none; }
+    summary::before, .test > summary::after {
+      content: ""; width: 7px; height: 7px; flex: none; border: solid #73737c; border-width: 1.7px 1.7px 0 0;
+      transform: rotate(45deg); margin: 0 5px 0 2px;
+    }
+    details[open] > summary::before, .test[open] > summary::after { transform: translateY(-2px) rotate(135deg); }
+    .level { border: 1px solid #dfdfe4; background: white; border-radius: 15px; margin-bottom: 12px; }
+    .level > summary { padding: 15px 22px; font-size: 20px; font-weight: 650; border-radius: 14px; }
+    .scope { margin: 0 22px 0 44px; border-top: 1px solid var(--line); }
+    .scope > summary { padding: 13px 0; font-size: 17px; font-weight: 600; }
+    .scope[open] > summary { color: var(--accent); }
+    .scope[open] > summary::before { border-color: currentColor; }
+    small { font-size: 14px; color: var(--muted); font-weight: 400; font-variant-numeric: tabular-nums; }
+    .level > summary > small { margin-left: auto; }
+    .test { margin-left: 24px; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+    .test > summary { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px 12px; padding: 15px 4px 15px 0; font-size: 15px; color: #45454d; }
+    .test > summary::before { content: none; }
+    .test > summary::after { grid-area: 1 / 2; }
+    .test > summary > * { grid-column: 1; }
+    .test strong { color: #1d1d1f; font-size: 16px; font-weight: 600; }
+    .test strong small { margin-left: 10px; font-size: 13px; }
+    .test summary b { color: var(--muted); font-size: 14px; margin-right: 9px; font-weight: 500; }
+    .test[open] strong { color: var(--accent); }
+    .refs { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 14px; color: var(--muted); font-size: 13px; background: #f5f5f7; padding: 12px 14px; margin: 0 0 16px; border-radius: 9px; }
+    .refs code { color: #35353b; user-select: all; }
+    code { font: .94em/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; overflow-wrap: anywhere; }
+    #empty { padding: 48px 0; text-align: center; color: var(--muted); }
+    .notes { color: var(--muted); font-size: 14px; padding: 8px 0; }
+    .notes p { max-width: 82ch; }
+    @media (hover: hover) {
+      .level > summary:hover, .scope > summary:hover, .test > summary:hover strong, .notes summary:hover { color: var(--accent); }
+    }
+    @media (max-width: 640px) {
+      body { padding: 0 12px 32px; }
+      header { align-items: stretch; flex-direction: column; gap: 10px; padding: 14px 0 12px; }
+      header div { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 8px; }
+      h1 { font-size: 22px; }
+      #total { font-size: 13px; }
+      .search { width: 100%; }
+      .level > summary { padding: 12px 14px; font-size: 18px; }
+      .scope { margin: 0 14px; }
+      .scope > summary { font-size: 16px; padding: 12px 0; }
+      .test { margin-left: 0; }
+      .test > summary { padding: 13px 0; gap: 5px; }
+      .test > summary > span { grid-column: 1 / -1; }
+      .refs { grid-template-columns: minmax(0, 1fr); gap: 2px; padding: 10px; }
+      .refs code:first-of-type { margin-bottom: 7px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Test Inventory</h1>
+      <p id="total" role="status"></p>
+    </div>
+    <label class="search">
+      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+        <circle cx="8" cy="8" r="6"/><path d="m12.5 12.5 5.5 5.5"/>
+      </svg>
+      <input type="search" aria-label="搜尋測試" placeholder="搜尋測試、檔案或函式" autocomplete="off" spellcheck="false">
+    </label>
+  </header>
+  <main>
+    <p id="empty" hidden>找不到符合的測試，請換個關鍵字。</p>
+    <!-- 用專案測試取代以下三組範例。多組參數的測試在 .test 加上 data-count，例如 data-count="3"。 -->
+    <details class="level" open>
+      <summary>E2E<small></small></summary>
+      <details class="scope" data-file="tests/e2e/checkout.spec.ts" open>
+        <summary>購物車<small></small></summary>
+        <details class="test">
+          <summary>
+            <strong>加入商品並完成結帳</strong>
+            <span>將商品加入購物車，前往結帳並提交訂單。</span>
+            <span><b>預期</b>訂單建立成功，購物車清空。</span>
+          </summary>
+          <div class="refs"><span>檔案</span><code></code><span>函式</span><code>test_checkout_when_order_submitted_then_creates_order_and_clears_cart</code></div>
+        </details>
+      </details>
+    </details>
+    <details class="level">
+      <summary>Component<small></small></summary>
+      <details class="scope" data-file="tests/component/ShoppingCart.test.ts">
+        <summary>購物車<small></small></summary>
+        <details class="test">
+          <summary>
+            <strong>移除商品</strong>
+            <span>點擊商品旁的移除按鈕。</span>
+            <span><b>預期</b>商品從清單消失，總金額同步更新。</span>
+          </summary>
+          <div class="refs"><span>檔案</span><code></code><span>函式</span><code>test_ShoppingCart_when_item_removed_then_updates_items_and_total</code></div>
+        </details>
+      </details>
+    </details>
+    <details class="level">
+      <summary>Unit<small></small></summary>
+      <details class="scope" data-file="tests/unit/cartTotal.test.ts">
+        <summary>金額計算<small></small></summary>
+        <details class="test">
+          <summary>
+            <strong>計算折扣後金額</strong>
+            <span>商品總價 1,000 元，套用八折優惠。</span>
+            <span><b>預期</b>應付金額為 800 元。</span>
+          </summary>
+          <div class="refs"><span>檔案</span><code></code><span>函式</span><code>test_cartTotal_when_discount_applied_then_returns_discounted_total</code></div>
+        </details>
+      </details>
+    </details>
+  </main>
+  <details class="notes">
+    <summary>計數方式</summary>
+    <p>每個標題對應一個測試函式。使用多組參數時，標題旁會標示案例數。各層級和範圍都按案例計數。</p>
+  </details>
+  <script>
+    const search = document.querySelector('input[type="search"]')
+    const total = document.querySelector('#total')
+    const empty = document.querySelector('#empty')
+    const groups = document.querySelectorAll('.level, .scope')
+    const index = [...document.querySelectorAll('.test')].map(test => {
+      const scope = test.closest('.scope')
+      const level = scope.closest('.level')
+      test.querySelector('.refs code').textContent = scope.dataset.file
+      const text = [level, scope].map(group => group.querySelector('summary').firstChild.textContent)
+      text.push(test.textContent)
+      const count = Number(test.dataset.count || 1)
+      if (count > 1) {
+        const label = document.createElement('small')
+        label.textContent = count + ' 個案例'
+        test.querySelector('strong').append(label)
+      }
+      return { test, level, scope, text: text.join(' ').toLowerCase(), count }
+    })
+
+    let previous
+    function filterTests() {
+      const query = search.value.trim().toLowerCase()
+      if (query && !previous) previous = new Set([...groups].filter(group => group.open))
+      const counts = new Map()
+      let cases = 0
+      let functions = 0
+      for (const { test, scope, level, text, count } of index) {
+        test.hidden = !text.includes(query)
+        if (test.hidden) continue
+        cases += count
+        functions++
+        for (const group of [scope, level]) counts.set(group, (counts.get(group) || 0) + count)
+      }
+      for (const group of groups) {
+        const count = counts.get(group) || 0
+        group.hidden = !count
+        group.querySelector('summary small').textContent = count + ' 項'
+        if (query) group.open = count > 0
+        else if (previous) group.open = previous.has(group)
+      }
+      if (!query) previous = null
+      empty.hidden = cases > 0
+      total.textContent = (query ? '找到 ' : '') + cases + ' 個案例 · ' + functions + ' 個測試函式'
+    }
+
+    search.addEventListener('input', () => {
+      filterTests()
+      window.scrollTo(0, 0)
+    })
+    filterTests()
+  </script>
+</body>
+</html>
